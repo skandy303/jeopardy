@@ -2795,8 +2795,9 @@ function hear(){
     if(!S.players[id])continue;
     if(S.phase==="board"&&x.pick?.n===S.n&&S.ctrl===id&&[0,1,2,3,4].includes(x.pick.r))return pick(x.pick.c,x.pick.r);
     if(S.phase==="wager"&&x.bet?.n===S.n&&S.who===id)return bet(x.bet.v);
+    if(S.phase==="answer"&&S.who===id&&x.ans?.n===S.n&&S.sent!==S.n){S.sent=S.n;S.dl=S.len=0;ch=true} // answer is in: stop the clock
     if(S.phase==="fbet"&&x.fbet&&x.fbet.g===S.fin.k&&!S.fin.bet[id]&&S.fin.ids.includes(id)&&x.fbet.v>=0){P.f[id]={w:Math.min(Math.round(x.fbet.v),S.players[id].score)};S.fin.bet[id]=1;ch=true}
-    if((S.phase==="fclue"||S.phase==="fjudge")&&x.fans&&x.fans.g===S.fin.k&&S.fin.ids.includes(id)&&P.f[id]?.a!==cut(x.fans.v,120)){P.f[id]={...P.f[id],a:cut(x.fans.v,120)};S.fin.ans[id]=1;ch=true}
+    if((S.phase==="fclue"||S.phase==="fjudge")&&x.fans&&x.fans.g===S.fin.k&&S.fin.ids.includes(id)&&P.f[id]?.a!==cut(x.fans.v,120)){P.f[id]={...P.f[id],a:cut(x.fans.v,120)};S.fin.ans[id]=1;if(S.phase==="fclue"&&S.dl&&!S.fin.all&&S.fin.ids.every(i=>S.fin.ans[i])){S.fin.all=1;S.dl=Math.min(S.dl,Date.now()+3000)}ch=true}
   }
   if(S.phase==="open"&&!timer&&buzzes().length)timer=setTimeout(()=>{timer=0;const b=buzzes();if(S.phase==="open"&&b.length)give(b[0].id)},500);
   ch?commit():draw();
@@ -2829,7 +2830,7 @@ const scoreRow=(tap)=>`<ul class="ps">${list().map(p=>{const on=S.who===p.id||(!
 const board=(can)=>`<div class="board">${S.cats.map((c,ci)=>`<div class="cat"><b>${E(c.name)}</b>${c.used.map((u,r)=>u?`<div class="tile used">–</div>`:`<button class="tile" ${can?"":"disabled"} data-do="pick" data-x="${ci},${r}" aria-label="${E(c.name)} for ${val(r)}">${val(r)}</button>`).join("")}</div>`).join("")}</div>`;
 const nm=id=>E(S.players[id]?.name||"Someone");
 const ranking=()=>`<div class="rank">${[...list()].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="p ${i?"":"on"}"><div class="row" style="flex-wrap:nowrap">${face(p.i)}<span>${E(p.name)}</span></div><div class="num">${money(p.score)}</div></div>`).join("")}</div>`;
-const clock=()=>S.up?`<p class="a">Time's up!</p>`:S.dl?`<div class="clock" role="timer" aria-label="Seconds left"><b></b><span><i></i></span></div>`:"";
+const clock=()=>S.sent===S.n||(role==="play"&&mine.ans===S.n)?`<p>Answer sent. The host is checking it.</p>`:S.up?`<p class="a">Time's up!</p>`:S.dl?`<div class="clock" role="timer" aria-label="Seconds left"><b></b><span><i></i></span></div>`:"";
 function stage(extra=""){ // the shared "big card" for every phase except the board
   const c=S.cur,f=S.fin;let h="";
   if(S.phase==="wager")h=`<p class="k">${E(c.cat)}</p><h1>Wildcard!</h1><p class="q">${nm(S.who)} decides how much to bet.</p>`;
@@ -2907,7 +2908,7 @@ function playView(){
   else if(ph==="board")h=`<p><b>${S.ctrl===ME?"Your pick! Tap a tile.":nm(S.ctrl)+" is picking."}</b></p>${board(S.ctrl===ME&&mine.pick!==S.n)}`;
   else if(ph==="wager"&&S.who===ME)h=stage(mine.bet===S.n?"<p>Bet sent.</p>":`<form class="col" data-form="mybet"><input id="mb${S.n}" type="number" inputmode="numeric" min="0" max="${maxBet(ME)}" aria-label="Your bet" placeholder="Up to ${maxBet(ME)}"><button class="go">Bet it</button></form>`);
   else if(ph==="clue"||ph==="open"){const out=S.out.includes(ME),sent=mine.buzz===S.n;h=`${stage()}<button class="buzz" data-buzz ${ph==="open"&&!out&&!sent?"":"disabled"}>${out?"Locked out":ph==="clue"?"Get ready":sent?"Buzzed!":"BUZZ"}</button>`}
-  else if(ph==="answer"&&S.who===ME)h=stage(mine.ans===S.n?"<p>Sent to the host.</p>":`<form class="col" data-form="ans"><input id="an${S.n}" maxlength="120" autocomplete="off" aria-label="Your answer" placeholder="What is…?"><button class="go">Send answer</button><p class="note">Say it out loud, or type it and send.</p></form>`);
+  else if(ph==="answer"&&S.who===ME)h=stage(mine.ans===S.n?"":`<form class="col" data-form="ans"><input id="an${S.n}" maxlength="120" autocomplete="off" aria-label="Your answer" placeholder="What is…?"><button class="go">Send answer</button><p class="note">Say it out loud, or type it and send.</p></form>`);
   else if(ph==="fbet"&&inF)h=stage(f.bet[ME]||mine.fbet===f.k?"<p>Your bet is in.</p>":`<form class="col" data-form="myfb"><input id="mfb" type="number" inputmode="numeric" min="0" max="${me.score}" aria-label="Your bet" placeholder="Up to ${me.score}"><button class="go">Bet it</button></form>`);
   else if(ph==="fclue"&&inF)h=stage(`${mine.fans?`<p>You said: ${E(mine.fans)}</p>`:""}<form class="col" data-form="myfa"><input id="mfa" maxlength="120" autocomplete="off" aria-label="Your final answer" placeholder="What is…?"><button class="go">${mine.fans?"Change it":"Lock it in"}</button></form>`);
   else h=stage();
