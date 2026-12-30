@@ -6,7 +6,9 @@ Play: https://skandy303.github.io/jeopardy/
 
 - `index.html` is the whole game. There is no build step.
 - The host's browser runs the game, so keep that tab open.
-- Players connect to the host over WebRTC, using PeerJS's free public server to find it. To use your own PeerServer, set `window.PEER_OPTIONS` before the last script.
+- Messages travel through three free public MQTT relays at once (EMQX, HiveMQ, Mosquitto), encrypted with a key made from the game code. To use your own, set `window.RELAYS` before the last script.
 - Built-in clues are in the `BANK` list in the last script.
 
-Bundled libraries: PeerJS 1.5.4 and qrcode-generator 1.4.4, both MIT licensed.
+`tests/live.js` plays a full 7-player game on the live site. Run it from the Actions tab.
+
+Bundled library: qrcode-generator 1.4.4, MIT licensed.
