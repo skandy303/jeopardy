@@ -6,11 +6,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), start = Date.now(), log 
 (async () => {
   const b = await chromium.launch(), errs = [];
   const open = async (u, w, h) => { const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.on("pageerror", e => errs.push(e.message)); p.on("console", m => /error|fail/i.test(m.text()) && log("console:", m.text().slice(0, 200)));
-    p.on("websocket", w => { log("matchmaking socket", w.url().split("?")[0]); w.on("close", () => log("matchmaking socket closed")); });
-    await p.addInitScript(() => { const R = window.RTCPeerConnection; window.__pcs = []; window.RTCPeerConnection = class extends R { constructor(...a) { super(...a); const x = { pc: this, errs: [] }; window.__pcs.push(x); this.addEventListener("icecandidateerror", e => x.errs.push(e.url + " " + e.errorCode + " " + e.errorText)); } }; });
+ p.relays = new Set(); p.on("websocket", w => { w.on("framereceived", () => p.relays.add(w.url())); });
     await p.goto(u); return p; };
-  // How each connection went: its state, which kinds of address each side offered, and the route that won
-  const report = p => p.evaluate(async () => { const out = []; for (const { pc, errs } of window.__pcs.slice(-3)) { const s = [...(await pc.getStats()).values()], kinds = t => [...new Set(s.filter(x => x.type === t).map(x => x.candidateType + "/" + x.protocol))].join(" "), w = s.find(x => x.type === "candidate-pair" && x.nominated && x.state === "succeeded"), f = i => s.find(x => x.id === i)?.candidateType; out.push(pc.connectionState + " | mine: " + kinds("local-candidate") + " | theirs: " + kinds("remote-candidate") + (w ? " | route: " + f(w.localCandidateId) + " to " + f(w.remoteCandidateId) : "") + (errs.length ? " | " + [...new Set(errs)].slice(0, 4).join("; ") : "")); } return out.join("\n   ") || "no connection attempted"; });
+  const report = async p => "relays answering: " + ([...p.relays].join(" ") || "none");
   if (role === "host") {
     const p = await open(SITE, 1200, 850); await p.evaluate(c => localStorage.setItem("bb-code", JSON.stringify(c)), code); await p.reload();
     await p.click("text=Host a game"); log("site loaded, hosting", await p.innerText(".code"));
@@ -28,7 +26,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), start = Date.now(), log 
       if (k === 9) { await p.reload(); await p.waitForSelector("text=Back to the board"); await p.waitForFunction(() => document.querySelectorAll(".p:not(.off)").length === 7, null, { timeout: 90000 }); log("host refreshed mid-game, all 7 reconnected"); }
       if (k < 29) await p.click("text=Back to the board");
     }
-    log("30 clues played, every score correct. Buzz wins:", JSON.stringify(wins));
+    log("30 clues played, every score correct." + " " + await report(p) + ".  Buzz wins:", JSON.stringify(wins));
     await p.click("text=Go to the final"); s = await until(s => s.phase === "fbet", "final"); const n = s.fin.ids.length;
     await until(s => Object.keys(s.fin.bet).length === n, "final bets"); await p.click("text=Show the final clue"); await until(s => Object.keys(s.fin.ans).length === n, "final answers"); await p.click("text=Time's up, judge");
     while (await p.locator("[data-do=fok]").count()) { await p.locator("[data-do=fok]").first().click(); await wait(100); }
