@@ -48,6 +48,9 @@ button.tile:not(:disabled):hover{background:var(--gold);color:var(--ink)}
 .buzz:hover{background:var(--gold)}.buzz:active{transform:translateY(12px);box-shadow:0 4px 0 #b57a00}
 .buzz:disabled{background:#5363c9;color:#fff;box-shadow:0 16px 0 #2b388f;opacity:1;font-size:26px;transform:none}
 .flag{width:min(100%,270px);display:block}details .flag{width:90px;border:1px solid #7f92f5}
+.clock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;width:min(100%,420px)}.clock b{font:400 34px/1 "Bowlby One",Impact,sans-serif;min-width:1.6em;color:var(--gold)}.clock span{height:14px;border-radius:7px;background:#0b1566;overflow:hidden}.clock i{display:block;height:100%;background:var(--gold);transform-origin:left}.clock.low b{color:#fff}.clock.low i{background:#ff6b5e}
+.hint{display:inline-block;background:var(--pale);color:var(--ink);border-radius:8px;padding:2px 10px;font-weight:600}
+.timers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}select{font:inherit;width:100%;min-height:46px;border:2px solid #7f92f5;border-radius:12px;padding:8px 10px;background:#fff;color:var(--ink)}
 .picks .skip{background:#0b1566;color:var(--pale);text-decoration:line-through}.picks small{display:inline-block;margin-left:8px;font-size:14px;color:var(--gold)}
 .inv{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr);gap:18px;align-items:center;padding:16px}.qr{background:#fff;border-radius:12px;width:100%;max-width:240px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}.code{font-size:34px;color:var(--gold)}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
@@ -2369,56 +2372,287 @@ var qrcode = function() {
 </script>
 <script>
 {
-/* ---------- Built-in clues: name, then five "question = answer" pairs, easy to hard ---------- */
+/* ---------- Built-in clues ----------
+   Each category has a name and five [clue, response] pairs, easy to hard. Clues are statements; responses are questions. */
 const BANK = [
-["World capitals","What is the capital of Japan?=Tokyo","What is the capital of Canada?=Ottawa","What is the capital of Australia?=Canberra","Three towns merged in 1873 to form which capital on the Danube?=Budapest","Which capital was called Nur-Sultan from 2019 to 2022?=Astana"],
-["Space","Which planet is closest to the Sun?=Mercury","Which planet has the Great Red Spot?=Jupiter","Who was the second person to walk on the Moon?=Buzz Aldrin","What is Saturn's largest moon?=Titan","What do you call the boundary around a black hole that light cannot escape?=The event horizon"],
-["Food","What fruit is the main ingredient in guacamole?=Avocado","Fries, gravy and what else make a classic poutine?=Cheese curds","Which spice comes from crocus flowers and is the priciest by weight?=Saffron","Which pasta's name means “little worms”?=Vermicelli","The croissant descends from the kipferl, a pastry from which country?=Austria"],
-["Animals","What is the largest animal on Earth?=The blue whale","What is a group of lions called?=A pride","How many hearts does an octopus have?=Three","Name either kind of mammal that lays eggs.=Platypus or echidna","What is a baby puffin called?=A puffling"],
-["Movies","Which film series stars a toy cowboy named Woody?=Toy Story","Who directed both Jaws and E.T.?=Steven Spielberg","In Inception, what small object does Cobb spin as his totem?=A spinning top","Which South Korean film won Best Picture at the 2020 Oscars?=Parasite","What was the first animated film nominated for the Best Picture Oscar?=Beauty and the Beast"],
-["Anime","Which Straw Hat captain wants to be King of the Pirates?=Monkey D. Luffy","In which series does Light Yagami find a deadly notebook?=Death Note","Who directed Spirited Away?=Hayao Miyazaki","What surname do the brothers in Fullmetal Alchemist share?=Elric","Which 1988 film is set in Neo-Tokyo?=Akira"],
-["Video games","What is the name of Mario's brother?=Luigi","Who is the playable hero of most Legend of Zelda games?=Link","Which falling-block puzzle was created in the Soviet Union?=Tetris","In Minecraft, which block builds the frame of a Nether portal?=Obsidian","Which company made the Dreamcast?=Sega"],
-["Music","How many strings does a standard guitar have?=Six","Which band recorded Bohemian Rhapsody?=Queen","Which singer was born Stefani Germanotta?=Lady Gaga","Which Italian word tells musicians to get gradually louder?=Crescendo","Which composer was almost totally deaf when his Ninth Symphony premiered?=Ludwig van Beethoven"],
-["Science","What force keeps the planets in orbit around the Sun?=Gravity","Which element has the symbol Au?=Gold","Which metal was the silvery liquid in old thermometers?=Mercury","How many bones does a typical adult human have?=206","Which scale ranks minerals by hardness, from talc to diamond?=The Mohs scale"],
-["History","Which wall came down in 1989?=The Berlin Wall","Which ocean liner sank in April 1912?=The Titanic","Which empire built Machu Picchu?=The Inca Empire","Which stone helped scholars decode Egyptian hieroglyphs?=The Rosetta Stone","Which document did King John of England agree to in 1215?=Magna Carta"],
-["Sports","How many rings are on the Olympic flag?=Five","In tennis, what word means a score of zero?=Love","At full strength, how many players does a hockey team have on the ice, goalie included?=Six","What is a perfect score in ten-pin bowling?=300","Which country won the first men's FIFA World Cup, in 1930?=Uruguay"],
-["Canada","What kind of leaf is on the Canadian flag?=Maple","Which Toronto tower was once the world's tallest free-standing structure?=The CN Tower","What is Canada's largest province by area?=Quebec","Which territory was created in 1999?=Nunavut","Who discovered insulin along with Charles Best?=Frederick Banting"],
-["Tech","Which programming language shares its name with a large snake?=Python","How many bits are in a byte?=Eight","What animal is the Linux mascot?=A penguin","What does USB stand for?=Universal Serial Bus","Who invented the World Wide Web?=Tim Berners-Lee"],
-["Biology","What is the basic unit of all living things?=The cell","Which part of the cell is known as its powerhouse?=The mitochondria","What green pigment lets plants absorb light?=Chlorophyll","Who wrote On the Origin of Species?=Charles Darwin","What process splits one cell into two genetically identical cells?=Mitosis"],
-["Human body","Which organ pumps blood around the body?=The heart","What is the body's largest organ?=The skin","What is the longest bone in the body?=The femur","Which organ makes insulin?=The pancreas","Which part of the brain is most responsible for balance and coordination?=The cerebellum"],
-["Chemistry","What is the chemical formula for water?=H2O","Which element is number 1 on the periodic table?=Hydrogen","What is the pH of pure water at room temperature?=7","Which element has the symbol Fe?=Iron","What do you call atoms of the same element with different numbers of neutrons?=Isotopes"],
-["Physics","What do we call the push or pull between two magnets?=Magnetism","In E = mc², what does the c stand for?=The speed of light","What is the SI unit of force?=The newton","Which subatomic particle has a negative charge?=The electron","What is the bending of light as it passes from air into water called?=Refraction"],
-["Earth science","What is molten rock called once it reaches the surface?=Lava","What was the name of the supercontinent that included almost all of today's land?=Pangaea","Which layer of the Earth lies between the crust and the core?=The mantle","What are the three main types of rock? Igneous, sedimentary and what?=Metamorphic","Which kind of rock is pumice: igneous, sedimentary or metamorphic?=Igneous"],
-["Weather","What tool measures temperature?=A thermometer","What do you call frozen balls of ice that fall during thunderstorms?=Hail","Which instrument measures air pressure?=A barometer","Which scale rates tornadoes from 0 to 5 in Canada and the US?=The Enhanced Fujita scale","Which tall, towering cloud type produces thunderstorms?=Cumulonimbus"],
-["Dinosaurs","Which dinosaur's name means “tyrant lizard king”?=Tyrannosaurus rex","How many horns did Triceratops have on its face?=Three","Which living animals are direct descendants of dinosaurs?=Birds","Which dinosaur had plates on its back and a spiked tail?=Stegosaurus","At the end of which period did the non-bird dinosaurs die out?=The Cretaceous"],
-["Ocean science","What is the largest ocean?=The Pacific","What gas do fish take from water using their gills?=Oxygen","What is the deepest known ocean trench?=The Mariana Trench","Corals live in partnership with which tiny organisms that feed them?=Algae","What is the word for light made by living things such as deep-sea fish?=Bioluminescence"],
-["Genetics","Which molecule carries your genetic instructions?=DNA","What shape is a DNA molecule?=A double helix","How many chromosomes are in a typical human body cell?=46","Which monk founded genetics by studying pea plants?=Gregor Mendel","In DNA, which base pairs with adenine?=Thymine"],
-["Famous scientists","Who is said to have thought up gravity after seeing an apple fall?=Isaac Newton","Who won Nobel Prizes in both physics and chemistry?=Marie Curie","Who discovered penicillin in 1928?=Alexander Fleming","Which primatologist studied chimpanzees at Gombe?=Jane Goodall","Whose X-ray work produced Photo 51, a key clue to DNA's structure?=Rosalind Franklin"],
-["Shonen anime","Which orange-clad ninja dreams of becoming Hokage?=Naruto Uzumaki","In Dragon Ball Z, what is Goku's race called?=Saiyan","In Demon Slayer, what is the name of Tanjiro's sister?=Nezuko","In My Hero Academia, what are superpowers called?=Quirks","In Hunter x Hunter, what is the life energy that fighters learn to control?=Nen"],
-["Studio Ghibli","Which big furry forest spirit is Studio Ghibli's mascot?=Totoro","In Kiki's Delivery Service, what kind of animal is Jiji?=A cat","Which film features a walking castle and a wizard?=Howl's Moving Castle","In Spirited Away, what name does Yubaba give Chihiro?=Sen","Who directed Grave of the Fireflies?=Isao Takahata"],
-["BTS","How many members are in BTS?=Seven","What is the name of BTS's fandom?=ARMY","Which member is the group's leader?=RM","Which 2020 hit was their first song entirely in English?=Dynamite","Bangtan Sonyeondan is usually translated into English as what?=Bulletproof Boy Scouts"],
-["World maps","Which European country is shaped like a boot?=Italy","What imaginary line circles the Earth at 0 degrees latitude?=The Equator","What is the largest country by area?=Russia","Which long, thin country runs down the west coast of South America?=Chile","Which continent lies in all four hemispheres?=Africa"],
-["Flags","Which country's flag is this?=Japan","Which country's flag is this?=Germany","Which country's flag is this?=Italy","Which country's flag is this?=Ireland","Which country's flag is this?=Estonia"],
-["Flag facts","How many stars are on the flag of the United States?=50","Name either of the two sovereign states with a square flag.=Switzerland or Vatican City","Which country has a cedar tree on its flag?=Lebanon","Which country's flag is shaped like two stacked triangles?=Nepal","What is the study of flags called?=Vexillology"],
-["Landmarks","In which city is the Eiffel Tower?=Paris","In which country is the Taj Mahal?=India","Which country gave the Statue of Liberty to the United States?=France","In which country is the ancient city of Petra?=Jordan","Which architect is most associated with Barcelona's Sagrada Família?=Antoni Gaudí"],
-["Astronomy","What is the name of our galaxy?=The Milky Way","Which star is closest to Earth?=The Sun","Which world was reclassified as a dwarf planet in 2006?=Pluto","Which giant space telescope launched on Christmas Day 2021?=James Webb Space Telescope","What do you call a spinning neutron star that seems to flash like a lighthouse?=A pulsar"],
-["Planets and moons","How many planets are in our solar system?=Eight","Which planet is best known for its bright rings?=Saturn","Which planet is the hottest?=Venus","Which planet spins tipped over on its side?=Uranus","What is the largest moon in the solar system?=Ganymede"],
-["Plant biology","Which part of a plant usually takes in water from the soil?=The roots","What process do plants use to make food from sunlight?=Photosynthesis","What do you call the transfer of pollen from one flower to another?=Pollination","What are the tiny pores in leaves that let gases in and out?=Stomata","Which plant tissue carries water up from the roots?=Xylem"],
-["Trees and flowers","Acorns grow into which kind of tree?=An oak","Which plant snaps its leaves shut to catch insects?=Venus flytrap","Which fast-growing grass do giant pandas eat?=Bamboo","What do you call trees that lose their leaves every autumn?=Deciduous","What is the tallest species of tree in the world?=Coast redwood"],
-["Basketball","How many points is a shot from behind the arc worth?=Three","How many players does each team have on the court?=Five","In what year did the Toronto Raptors win their first NBA title?=2019","Which Canadian-born teacher invented basketball?=James Naismith","Who scored 100 points in a single NBA game in 1962?=Wilt Chamberlain"],
-["Soccer","How many players does each team start with on the field?=11","Which player may handle the ball inside their own penalty area?=The goalkeeper","What colour card sends a player off?=Red","What is it called when one player scores three goals in a match?=A hat trick","Which country hosted the 2010 men's World Cup?=South Africa"],
-["Hockey","What is the rubber disc used in hockey called?=A puck","Which trophy goes to the NHL champions?=The Stanley Cup","How many periods are in a regular hockey game?=Three","Which player is nicknamed “The Great One”?=Wayne Gretzky","Which team has won the most Stanley Cups?=Montreal Canadiens"],
-["Olympics","The ancient Olympics were held in what is now which country?=Greece","Which medal goes to second place?=Silver","Which city hosted the 2010 Winter Olympics?=Vancouver","Which sprinter won the men's 100 metres in 2008, 2012 and 2016?=Usain Bolt","Who scored the first perfect 10 in Olympic gymnastics, in 1976?=Nadia Comăneci"],
-["One Piece","Eating a Devil Fruit made Luffy's body act like what material?=Rubber","Which swordsman fights with three swords?=Roronoa Zoro","What kind of animal is Tony Tony Chopper?=A reindeer","What was the name of the Straw Hats' first main ship?=Going Merry","Who created One Piece?=Eiichiro Oda"],
-["Attack on Titan","Who is the main character who vows to wipe out the Titans?=Eren Yeager","Which character treasures a red scarf from Eren?=Mikasa Ackerman","Which military branch explores beyond the walls?=The Survey Corps","What is the outermost wall called?=Wall Maria","Who wrote and drew the manga?=Hajime Isayama"],
-["BTS songs and members","Who is the youngest member of BTS?=Jung Kook","Which 2021 BTS hit shares its name with a dairy spread?=Butter","Who is the oldest member of BTS?=Jin","Which song did BTS release with Coldplay in 2021?=My Universe","Which member's real name is Min Yoon-gi?=Suga"],
-["Pokémon","Which Pokémon is Ash's longtime partner?=Pikachu","Which Fire-type can you choose as a starter in Pokémon Red and Blue?=Charmander","Which ball catches a wild Pokémon without fail?=Master Ball","Which Pokémon is number 1 in the National Pokédex?=Bulbasaur","What does Eevee evolve into when you use a Water Stone?=Vaporeon"],
-["Harry Potter","Which Hogwarts house is Harry sorted into?=Gryffindor","What is the name of Harry's owl?=Hedwig","From which platform does the Hogwarts Express leave?=Platform 9¾","Which spell disarms an opponent?=Expelliarmus","What is the proper name of the potion known as liquid luck?=Felix Felicis"],
-["General knowledge","How many days are in a leap year?=366","What do you get when you mix blue and yellow paint?=Green","How many sides does a hexagon have?=Six","Who painted the Mona Lisa?=Leonardo da Vinci","What is the currency of Japan?=The yen"],
-["More general knowledge","How many minutes are in two hours?=120","Which language has the most native speakers?=Mandarin Chinese","Which chess piece can only move diagonally?=The bishop","In Roman numerals, what number is L?=50","Who wrote Pride and Prejudice?=Jane Austen"],
-["Words","What do you call a word that means the opposite of another?=An antonym","What is the word for a fear of spiders?=Arachnophobia","What do you call a word that reads the same backwards?=A palindrome","What do you call a sentence that uses every letter of the alphabet?=A pangram","What is the dot over a lowercase i called?=A tittle"]
-].map(([name,...c])=>({name,clues:c.map(x=>{const i=x.lastIndexOf("=");return{q:x.slice(0,i),a:x.slice(i+1)}})}));
-const FINALS = [["Geography","Which is the only country with a coast on both the Caspian Sea and the Persian Gulf?","Iran"],["Books","Which 1818 novel has the subtitle “The Modern Prometheus”?","Frankenstein"],["Space","In what year were Voyager 1 and Voyager 2 launched?","1977"],["Elements","Which element is named after the Greek word for the Sun?","Helium"],["Art","Who painted Girl with a Pearl Earring?","Johannes Vermeer"],["Inventors","Which Hollywood star co-patented a frequency-hopping radio system in 1942?","Hedy Lamarr"]].map(([cat,q,a])=>({cat,q,a}));
+["World capitals",
+  ["Neon-lit Shibuya Crossing is in this Asian capital", "What is Tokyo?"],
+  ["The Rideau Canal becomes a giant skating rink in this national capital", "What is Ottawa?"],
+  ["It was built as a compromise between rivals Sydney and Melbourne", "What is Canberra?"],
+  ["Three towns on the Danube merged in 1873 to form this capital", "What is Budapest?"],
+  ["From 2019 to 2022, Kazakhstan's capital was called Nur-Sultan; before and since, it's been this", "What is Astana?"]],
+["Space",
+  ["Smallest of the eight planets, it's also the closest to the Sun", "What is Mercury?"],
+  ["The Great Red Spot, a storm wider than Earth, rages on this planet", "What is Jupiter?"],
+  ["He stepped onto the Moon about 19 minutes after Neil Armstrong", "Who is Buzz Aldrin?"],
+  ["Saturn's largest moon, it has lakes of liquid methane", "What is Titan?"],
+  ["Cross this boundary around a black hole and not even light can get back out", "What is the event horizon?"]],
+["Food",
+  ["Mash this green fruit with lime and salt and you're on your way to guacamole", "What is an avocado?"],
+  ["Fries and gravy need these squeaky bits to become a classic poutine", "What are cheese curds?"],
+  ["Picked by hand from crocus flowers, it's the priciest spice by weight", "What is saffron?"],
+  ["This thin pasta has a name that means “little worms”", "What is vermicelli?"],
+  ["The croissant descends from the kipferl, a crescent-shaped pastry from this country", "What is Austria?"]],
+["Animals",
+  ["At up to about 30 metres long, it's the largest animal ever known to have lived", "What is the blue whale?"],
+  ["A group of lions, or one of the seven deadly sins", "What is a pride?"],
+  ["An octopus has this many hearts", "What is three?"],
+  ["This Australian mammal lays eggs and has a bill like a duck's", "What is a platypus?"],
+  ["It's the adorable name for a baby puffin", "What is a puffling?"]],
+["Movies",
+  ["Woody and Buzz Lightyear are rivals, then best friends, in this 1995 film", "What is Toy Story?"],
+  ["Jaws and E.T. were both directed by this man", "Who is Steven Spielberg?"],
+  ["In Inception, Cobb spins this small toy to check whether he's dreaming", "What is a spinning top?"],
+  ["In 2020, this South Korean thriller became the first film not in English to win Best Picture", "What is Parasite?"],
+  ["In 1992, this Disney musical became the first animated film nominated for Best Picture", "What is Beauty and the Beast?"]],
+["Anime",
+  ["This rubber-bodied pirate in a straw hat wants to be King of the Pirates", "Who is Monkey D. Luffy?"],
+  ["Write a name in Light Yagami's notebook and that person dies, in this series", "What is Death Note?"],
+  ["He directed Spirited Away and My Neighbour Totoro", "Who is Hayao Miyazaki?"],
+  ["Edward and Alphonse, the brothers in Fullmetal Alchemist, share this surname", "What is Elric?"],
+  ["Kaneda's red motorcycle races through Neo-Tokyo in this 1988 film", "What is Akira?"]],
+["Video games",
+  ["Mario's taller brother, he wears green", "Who is Luigi?"],
+  ["He's the hero of Hyrule, though many people wrongly call him Zelda", "Who is Link?"],
+  ["Alexey Pajitnov created this falling-block puzzle in the Soviet Union in 1984", "What is Tetris?"],
+  ["In Minecraft, you build a Nether portal's frame from this dark block", "What is obsidian?"],
+  ["The Dreamcast was the last home console from this company", "What is Sega?"]],
+["Music",
+  ["A standard guitar has this many strings", "What is six?"],
+  ["“Bohemian Rhapsody” was a 1975 hit for this band", "Who is Queen?"],
+  ["Stefani Germanotta is better known by this stage name", "Who is Lady Gaga?"],
+  ["This Italian term tells musicians to get gradually louder", "What is crescendo?"],
+  ["He was almost totally deaf when his Ninth Symphony premiered in 1824", "Who is Ludwig van Beethoven?"]],
+["Science",
+  ["This force keeps the planets in orbit around the Sun", "What is gravity?"],
+  ["Its chemical symbol, Au, comes from the Latin word aurum", "What is gold?"],
+  ["It's the silvery liquid metal in old thermometers", "What is mercury?"],
+  ["A typical adult human skeleton has this many bones", "What is 206?"],
+  ["Talc is a 1 and diamond is a 10 on this scale of hardness", "What is the Mohs scale?"]],
+["History",
+  ["It divided a German city for 28 years before it came down in 1989", "What is the Berlin Wall?"],
+  ["On its first voyage in April 1912, this liner struck an iceberg and sank", "What is the Titanic?"],
+  ["In the 1400s, this empire built Machu Picchu high in the Andes", "What is the Inca Empire?"],
+  ["The same text in three scripts made this stone the key to reading hieroglyphs", "What is the Rosetta Stone?"],
+  ["King John of England agreed to this “Great Charter” in 1215", "What is Magna Carta?"]],
+["Sports",
+  ["The Olympic flag has this many interlocking rings", "What is five?"],
+  ["In tennis, it's the romantic word for a score of zero", "What is love?"],
+  ["At full strength, a hockey team has this many players on the ice, goalie included", "What is six?"],
+  ["Twelve strikes in a row in ten-pin bowling earns you this perfect score", "What is 300?"],
+  ["This South American country hosted and won the first men's World Cup in 1930", "What is Uruguay?"]],
+["Canada",
+  ["The leaf of this tree is on the Canadian flag", "What is the maple?"],
+  ["At 553 metres, this Toronto landmark was the world's tallest tower for decades", "What is the CN Tower?"],
+  ["It's Canada's largest province by area", "What is Quebec?"],
+  ["Created in 1999, it's Canada's newest territory", "What is Nunavut?"],
+  ["With Charles Best, he discovered insulin at the University of Toronto", "Who is Frederick Banting?"]],
+["Tech",
+  ["This programming language shares its name with a large snake, but was named for a British comedy troupe", "What is Python?"],
+  ["A byte is made up of this many bits", "What is eight?"],
+  ["Tux, the mascot of Linux, is this kind of bird", "What is a penguin?"],
+  ["The U in USB stands for this word", "What is Universal?"],
+  ["He invented the World Wide Web in 1989 while working at CERN", "Who is Tim Berners-Lee?"]],
+["Words",
+  ["“Hot” is one of these for “cold”", "What is an antonym?"],
+  ["If a spider on the wall sends you running, you may have this phobia", "What is arachnophobia?"],
+  ["“Racecar” and “level” are examples of these, the same in both directions", "What are palindromes?"],
+  ["“The quick brown fox jumps over the lazy dog” is this kind of sentence, using every letter", "What is a pangram?"],
+  ["It's the name for the dot over a lowercase i", "What is a tittle?"]],
+["Biology",
+  ["It's the basic unit of all living things, from bacteria to blue whales", "What is the cell?"],
+  ["Every biology student knows it as “the powerhouse of the cell”", "What is the mitochondria?"],
+  ["This green pigment helps plants absorb sunlight", "What is chlorophyll?"],
+  ["He published On the Origin of Species in 1859", "Who is Charles Darwin?"],
+  ["In this process, one cell divides into two genetically identical ones", "What is mitosis?"]],
+["Human body",
+  ["Beating about 100,000 times a day, it pumps blood through your body", "What is the heart?"],
+  ["You're wearing it: this is the body's largest organ", "What is the skin?"],
+  ["Found in the thigh, it's the longest bone in the body", "What is the femur?"],
+  ["This organ behind the stomach makes insulin", "What is the pancreas?"],
+  ["Latin for “little brain”, this part helps with balance and coordination", "What is the cerebellum?"]],
+["Chemistry",
+  ["Two hydrogen atoms and one oxygen atom make a molecule of this", "What is water?"],
+  ["It's number 1 on the periodic table, and the lightest element", "What is hydrogen?"],
+  ["At room temperature, pure water has this neutral pH", "What is 7?"],
+  ["Fe is the symbol for this metal", "What is iron?"],
+  ["Carbon-12 and carbon-14 are these: same element, different number of neutrons", "What are isotopes?"]],
+["Physics",
+  ["Opposite poles attract and like poles repel in this force", "What is magnetism?"],
+  ["In Einstein's E = mc², the c stands for this", "What is the speed of light?"],
+  ["Named for the man in the apple story, it's the SI unit of force", "What is the newton?"],
+  ["This tiny particle with a negative charge moves around an atom's nucleus", "What is the electron?"],
+  ["A straw looks bent in a glass of water because of this effect on light", "What is refraction?"]],
+["Earth science",
+  ["Magma gets this new name once it reaches the surface", "What is lava?"],
+  ["About 250 million years ago, nearly all land was joined in this supercontinent", "What is Pangaea?"],
+  ["It's the thick layer between Earth's crust and its core", "What is the mantle?"],
+  ["Heat and pressure turn limestone into marble, this third type of rock along with igneous and sedimentary", "What is metamorphic?"],
+  ["This volcanic rock is so full of bubbles that it can float on water", "What is pumice?"]],
+["Weather",
+  ["Reading in Celsius or Fahrenheit, this tool measures temperature", "What is a thermometer?"],
+  ["Thunderstorms can drop these balls of ice, sometimes as big as golf balls", "What is hail?"],
+  ["Falling pressure on this instrument can mean a storm is coming", "What is a barometer?"],
+  ["Canada and the US rate tornadoes from 0 to 5 on the enhanced version of this scale", "What is the Fujita scale?"],
+  ["These towering clouds, often shaped like an anvil, bring thunderstorms", "What is cumulonimbus?"]],
+["Dinosaurs",
+  ["Its name means “tyrant lizard king”", "What is Tyrannosaurus rex?"],
+  ["This plant-eater had a bony frill and three horns on its face", "What is Triceratops?"],
+  ["Scientists say dinosaurs never fully died out, because these animals are their living descendants", "What are birds?"],
+  ["It had plates along its back and spikes on its tail", "What is Stegosaurus?"],
+  ["An asteroid 66 million years ago helped bring this geological period to an end", "What is the Cretaceous?"]],
+["Ocean science",
+  ["It's the largest and deepest ocean", "What is the Pacific?"],
+  ["Fish use these organs to take oxygen from water", "What are gills?"],
+  ["Challenger Deep, the deepest known point in the ocean, lies in this trench", "What is the Mariana Trench?"],
+  ["Corals get much of their food and colour from these tiny organisms living inside them", "What are algae?"],
+  ["Fireflies and many deep-sea creatures make their own light, a skill known by this word", "What is bioluminescence?"]],
+["Genetics",
+  ["Your genes are written in this three-letter molecule", "What is DNA?"],
+  ["A twisted ladder, DNA's shape is known by this two-word name", "What is a double helix?"],
+  ["A typical human body cell has this many chromosomes", "What is 46?"],
+  ["This monk founded genetics by growing pea plants", "Who is Gregor Mendel?"],
+  ["In DNA, adenine always pairs with this base", "What is thymine?"]],
+["Famous scientists",
+  ["The story goes that a falling apple got him thinking about gravity", "Who is Isaac Newton?"],
+  ["She won Nobel Prizes in both physics and chemistry", "Who is Marie Curie?"],
+  ["In 1928, mould in a lab dish led him to discover penicillin", "Who is Alexander Fleming?"],
+  ["She began studying wild chimpanzees at Gombe in 1960", "Who is Jane Goodall?"],
+  ["Photo 51, an X-ray image from her lab, was a key clue to DNA's structure", "Who is Rosalind Franklin?"]],
+["Shonen anime",
+  ["This loud ninja in orange dreams of becoming Hokage", "Who is Naruto Uzumaki?"],
+  ["Goku and Vegeta belong to this warrior race", "What are Saiyans?"],
+  ["Tanjiro carries this demon sister in a box on his back", "Who is Nezuko?"],
+  ["It's what superpowers are called in My Hero Academia", "What are Quirks?"],
+  ["Gon and Killua learn to control this life energy in Hunter x Hunter", "What is Nen?"]],
+["Studio Ghibli",
+  ["This big furry forest spirit is Studio Ghibli's mascot", "Who is Totoro?"],
+  ["Kiki's companion Jiji is a black one of these", "What is a cat?"],
+  ["Sophie, cursed to be an old woman, moves into a wizard's walking home in this film", "What is Howl's Moving Castle?"],
+  ["In Spirited Away, Yubaba takes Chihiro's name and calls her this", "What is Sen?"],
+  ["He directed Grave of the Fireflies", "Who is Isao Takahata?"]],
+["BTS",
+  ["BTS has this many members", "What is seven?"],
+  ["Fans of BTS are known by this military-sounding name", "What is ARMY?"],
+  ["Kim Namjoon leads the group under this two-letter stage name", "Who is RM?"],
+  ["This disco-pop hit from 2020 was their first song entirely in English", "What is Dynamite?"],
+  ["Their Korean name, Bangtan Sonyeondan, is usually translated as this", "What is Bulletproof Boy Scouts?"]],
+["World maps",
+  ["Look for this European country shaped like a boot", "What is Italy?"],
+  ["This imaginary line circles the globe at 0 degrees latitude", "What is the Equator?"],
+  ["Spanning 11 time zones, it's the largest country by area", "What is Russia?"],
+  ["This long, thin country runs down South America's west coast", "What is Chile?"],
+  ["It's the only continent that stretches across all four hemispheres", "What is Africa?"]],
+["Flags",
+  ["This Asian country flies the flag shown here", "What is Japan?"],
+  ["This European country flies the flag shown here", "What is Germany?"],
+  ["This country, home of pizza, flies the flag shown here", "What is Italy?"],
+  ["This island nation flies the flag shown here", "What is Ireland?"],
+  ["This Baltic country flies the flag shown here", "What is Estonia?"]],
+["Flag facts",
+  ["The US flag has this many stars", "What is 50?"],
+  ["Vatican City and this Alpine nation are the only sovereign states with square flags", "What is Switzerland?"],
+  ["A green cedar tree stands in the middle of this country's flag", "What is Lebanon?"],
+  ["Two stacked triangles make this country's flag the only national one that isn't a rectangle or square", "What is Nepal?"],
+  ["It's the study of flags", "What is vexillology?"]],
+["Landmarks",
+  ["The Eiffel Tower stands in this city", "What is Paris?"],
+  ["An emperor built the Taj Mahal in this country in memory of his wife", "What is India?"],
+  ["This country gave the Statue of Liberty to the United States", "What is France?"],
+  ["Petra, a city carved into rose-coloured rock, is in this Middle Eastern country", "What is Jordan?"],
+  ["This Catalan architect devoted much of his life to Barcelona's Sagrada Família", "Who is Antoni Gaudí?"]],
+["Astronomy",
+  ["Our solar system belongs to this galaxy, which shares its name with a chocolate bar", "What is the Milky Way?"],
+  ["It's the closest star to Earth", "What is the Sun?"],
+  ["In 2006, this world was demoted to dwarf planet", "What is Pluto?"],
+  ["Launched on Christmas Day 2021, this space telescope sees the universe in infrared", "What is the James Webb Space Telescope?"],
+  ["It's a spinning neutron star that seems to flash like a lighthouse", "What is a pulsar?"]],
+["Planets and moons",
+  ["Since 2006, the solar system has officially had this many planets", "What is eight?"],
+  ["This planet is best known for its bright, icy rings", "What is Saturn?"],
+  ["Thick clouds of carbon dioxide make it the hottest planet", "What is Venus?"],
+  ["This planet spins tipped over on its side", "What is Uranus?"],
+  ["This moon of Jupiter is bigger than the planet Mercury", "What is Ganymede?"]],
+["Plant biology",
+  ["These underground parts of a plant take in water from the soil", "What are roots?"],
+  ["Plants use sunlight, water and carbon dioxide to make food in this process", "What is photosynthesis?"],
+  ["Bees help plants reproduce by doing this, moving pollen from flower to flower", "What is pollination?"],
+  ["These tiny pores let gases in and out of a leaf", "What are stomata?"],
+  ["This tissue carries water up from the roots; phloem carries the sugar", "What is xylem?"]],
+["Trees and flowers",
+  ["Acorns grow into this mighty tree", "What is an oak?"],
+  ["Touch the trigger hairs twice and this plant snaps shut on its lunch", "What is the Venus flytrap?"],
+  ["Giant pandas eat this fast-growing grass all day long", "What is bamboo?"],
+  ["It's the word for trees that lose their leaves every autumn", "What is deciduous?"],
+  ["The tallest trees on Earth are the coast type of this Californian giant", "What is the redwood?"]],
+["Basketball",
+  ["A shot from behind the arc is worth this many points", "What is three?"],
+  ["Each team has this many players on the court", "What is five?"],
+  ["Kawhi Leonard helped this team win its first NBA title in 2019", "Who are the Toronto Raptors?"],
+  ["This Canadian-born teacher invented basketball in 1891 with a peach basket", "Who is James Naismith?"],
+  ["In 1962, he scored 100 points in a single NBA game", "Who is Wilt Chamberlain?"]],
+["Soccer",
+  ["Each team starts a match with this many players", "What is 11?"],
+  ["It's the only player allowed to handle the ball during open play", "What is the goalkeeper?"],
+  ["A player shown a card of this colour is sent off", "What is red?"],
+  ["Three goals by one player in a match is known as this", "What is a hat trick?"],
+  ["In 2010, the vuvuzela was the sound of the men's World Cup in this country", "What is South Africa?"]],
+["Hockey",
+  ["It's the rubber disc that players try to put in the net", "What is the puck?"],
+  ["NHL champions each get a day with this trophy", "What is the Stanley Cup?"],
+  ["A regular hockey game is split into this many periods", "What is three?"],
+  ["Number 99, he's known as “The Great One”", "Who is Wayne Gretzky?"],
+  ["With more than 20, this team has won the most Stanley Cups", "Who are the Montreal Canadiens?"]],
+["Olympics",
+  ["The ancient Games were held at Olympia, in what is now this country", "What is Greece?"],
+  ["Second place earns you a medal of this metal", "What is silver?"],
+  ["Sidney Crosby's golden goal came at the 2010 Winter Games in this city", "What is Vancouver?"],
+  ["This Jamaican won the men's 100 metres in 2008, 2012 and 2016", "Who is Usain Bolt?"],
+  ["At Montreal in 1976, this 14-year-old gymnast scored the first perfect 10", "Who is Nadia Comăneci?"]],
+["One Piece",
+  ["The Devil Fruit he ate gave Luffy a body with the stretch of this material", "What is rubber?"],
+  ["He fights with three swords, one held in his teeth", "Who is Roronoa Zoro?"],
+  ["Tony Tony Chopper, the ship's doctor, is this animal", "What is a reindeer?"],
+  ["It was the Straw Hats' first main ship, before the Thousand Sunny", "What is the Going Merry?"],
+  ["He began drawing One Piece in 1997", "Who is Eiichiro Oda?"]],
+["Attack on Titan",
+  ["After losing his mother, he vows to wipe out every Titan", "Who is Eren Yeager?"],
+  ["She treasures a red scarf that Eren gave her", "Who is Mikasa Ackerman?"],
+  ["The Wings of Freedom are the emblem of this branch that ventures beyond the walls", "What is the Survey Corps?"],
+  ["Broken through at the start of the story, it's the outermost wall", "What is Wall Maria?"],
+  ["He wrote and drew the manga", "Who is Hajime Isayama?"]],
+["BTS songs and members",
+  ["Born in 1997, he's the youngest member of BTS", "Who is Jung Kook?"],
+  ["This 2021 hit shares its name with something you spread on toast", "What is Butter?"],
+  ["Born in 1992, he's the oldest member", "Who is Jin?"],
+  ["BTS teamed up with Coldplay on this 2021 song", "What is My Universe?"],
+  ["Rapper Min Yoon-gi goes by this sweet stage name", "Who is Suga?"]],
+["Pokémon",
+  ["This yellow Electric-type is Ash's longtime partner", "Who is Pikachu?"],
+  ["The Fire-type starter in Red and Blue, it has a flame on its tail", "Who is Charmander?"],
+  ["This rare ball catches a wild Pokémon without fail", "What is the Master Ball?"],
+  ["Number 1 in the National Pokédex, it carries a plant bulb on its back", "Who is Bulbasaur?"],
+  ["Give Eevee a Water Stone and it evolves into this", "Who is Vaporeon?"]],
+["Harry Potter",
+  ["The Sorting Hat puts Harry in this house", "What is Gryffindor?"],
+  ["Hagrid gives Harry this snowy owl for his birthday", "Who is Hedwig?"],
+  ["Run at the wall at King's Cross to reach this oddly numbered platform", "What is Platform 9¾?"],
+  ["Harry's signature spell, it knocks the wand out of an opponent's hand", "What is Expelliarmus?"],
+  ["It's the proper name of the potion called liquid luck", "What is Felix Felicis?"]],
+["General knowledge",
+  ["A leap year has this many days", "What is 366?"],
+  ["Mix blue and yellow paint and you get this colour", "What is green?"],
+  ["Like the cells of a honeycomb, a hexagon has this many sides", "What is six?"],
+  ["He painted the Mona Lisa", "Who is Leonardo da Vinci?"],
+  ["It's the currency of Japan", "What is the yen?"]],
+["More general knowledge",
+  ["Two hours is this many minutes", "What is 120?"],
+  ["It's the language with the most native speakers in the world", "What is Mandarin Chinese?"],
+  ["This chess piece moves only diagonally", "What is the bishop?"],
+  ["In Roman numerals, L stands for this number", "What is 50?"],
+  ["She wrote Pride and Prejudice", "Who is Jane Austen?"]]
+].map(([name,...c])=>({name,clues:c.map(([q,a])=>({q,a}))}));
+const FINALS = [["Geography", "It's the only country with coasts on both the Caspian Sea and the Persian Gulf", "What is Iran?"], ["Books", "The subtitle of this 1818 novel is “The Modern Prometheus”", "What is Frankenstein?"], ["Space", "Voyager 1 and Voyager 2 both launched in this year", "What is 1977?"], ["Elements", "Spotted in sunlight before it was found on Earth, this element is named after the Greek word for the Sun", "What is helium?"], ["Art", "This Dutch artist painted Girl with a Pearl Earring", "Who is Johannes Vermeer?"], ["Inventors", "In 1942, this Hollywood star co-patented a radio system that hops between frequencies", "Who is Hedy Lamarr?"]].map(([cat,q,a])=>({cat,q,a}));
 
 const GROUPS={"General knowledge":["General knowledge","More general knowledge"],Geography:["World capitals","World maps","Flags","Flag facts","Landmarks","Canada"],Space:["Space","Astronomy","Planets and moons"],
  Science:["Science","Biology","Plant biology","Trees and flowers","Human body","Chemistry","Physics","Earth science","Weather","Dinosaurs","Ocean science","Genetics","Famous scientists"],
@@ -2444,6 +2678,8 @@ const face=i=>{const c=HUES[i%8],e=i%3,m=["M13 26q7 7 14 0","M14 27h12","M15 25q
    P = host-only: the full board with answers, plus final wagers
    D = the host's draft board while choosing categories            */
 let S=null,P=null,D=mem(loc,"bb-draft")||{cats:[],final:FINALS[Math.floor(Math.random()*6)]};
+if(D.v!==2){D.v=2;D.cats=D.cats.map(c=>{const n=BANK.find(b=>b.name===c.name);return n?clone(n):c});const f=FINALS.find(f=>f.cat===D.final?.cat);if(f)D.final=f}
+D.t={buzz:10,ans:20,fin:30,auto:0,...D.t}; // seconds; 0 = no limit. auto 1 = buzzers open by themselves
 let db=null,room=null,sample=null,canHost=false,ready=false,roomTried=false,roomDead=false,live=true;
 let role=null,custom=[],peers=[],hist=[],msg="",busy="",openCat=-1,sel=null,ask="",mine={},openedAt=0,openedN=-1,timer=0;
 let copied=false;
@@ -2463,8 +2699,12 @@ async function save(path,data){
     try{await db.doc(path).set(d)}catch(e){try{await new Promise(r=>setTimeout(r,600+Math.random()*500));await db.doc(path).set(d)}catch{if(!pend[path])note("Couldn't save the last move. The game carries on here, but players may be a step behind.")}}}
   writing[path]=false;
 }
+const limit=()=>{const t=S.t||{};return Math.round(1000*({clue:t.auto?2.5+String(S.cur?.q).split(/\s+/).length*.32:0,open:+t.buzz,answer:+t.ans,fclue:+t.fin}[S.phase]||0))};
+let due=0;const setDue=left=>{due=left?performance.now()+left:0}; // each screen counts down on its own clock
 function commit(){
   S.rev=Math.max((S.rev||0)+1,Date.now());S.host=TAB;
+  if(S.tn!==S.n){S.tn=S.n;S.len=limit();S.dl=S.len?Date.now()+S.len:0;S.up=0} // every step gets a fresh clock
+  setDue(S.left=S.dl?Math.max(1,S.dl-Date.now()):0);
   const pub=clone(S);
   broadcast({t:"s",s:pub});
   save("live/state",pub);if(P)save("secret/board",clone(P));
@@ -2473,6 +2713,36 @@ function commit(){
 function act(fn,keep=true){if(keep){hist.push([clone(S),clone(P)]);if(hist.length>30)hist.shift()}msg="";ask="";fn();commit()}
 function note(t){msg=t;draw()}
 const tick=()=>S.n=(S.n||0)+1;
+
+/* When the clock runs out: reveal the answer if nobody buzzed, move the final on, or tell the host time's up */
+function expire(){
+  if(role!=="host"||!S?.dl||!P)return;const over=Date.now()-S.dl;if(over<0)return;
+  if(S.phase==="clue")openBuzz();
+  else if(S.phase==="open"){if(over>700&&!timer&&!buzzes().length)act(()=>{S.last=null;S.cur.late=1;reveal()})}
+  else if(S.phase==="fclue"){if(over>1200)finJudge()}
+  else{S.dl=0;S.up=1;commit()}
+}
+let audio=null,rang=0,dinged=0;
+const beep=(f,len=.18,at=0)=>{if(!audio||audio.state!=="running")return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+at;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len)};
+addEventListener("click",()=>{try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}});
+function ticker(){
+  const left=due?due-performance.now():0,el=app.querySelector(".clock"),loud=role==="host"||role==="watch";
+  if(el&&S?.len){el.querySelector("b").textContent=Math.max(0,Math.ceil(left/1000));el.querySelector("i").style.transform=`scaleX(${Math.max(0,Math.min(1,left/S.len))})`;el.classList.toggle("low",left<5000)}
+  if(S?.phase==="answer"&&dinged!==S.n){dinged=S.n;if(loud)beep(880)}
+  if(due&&left<=0&&rang!==S.n){rang=S.n;if(loud&&S.phase!=="clue"){beep(300,.25);beep(220,.4,.25)}}
+  if(due&&left<600&&role==="play"&&mine.sent!==S.n){ // send whatever is typed when time runs out
+    const f=app.querySelector("[data-form=ans],[data-form=myfa]");if(f){mine.sent=S.n;if(f.querySelector("input").value.trim())FORM[f.dataset.form](f)}}
+  expire();
+}
+setInterval(ticker,100);
+
+/* How a typed answer compares with the right one. Only a hint: the host always decides */
+const WORDNUM=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+const norm=t=>String(t??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9¾]+/g," ").trim().replace(/^(what|who|where|when)( s| is| are| was| were)? /,"").replace(/^(the|a|an) /,"").split(" ").map(w=>WORDNUM.includes(w)?WORDNUM.indexOf(w):w).join(" ");
+const lev=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+function hint(t,ans){const a=norm(t),b=norm(ans);if(!a)return"";
+  if(a===b||(!/\d/.test(b)&&b.length>4&&lev(a,b)<=(b.length>8?2:1)))return"Matches the answer";
+  return a.length>2&&((" "+b+" ").includes(" "+a+" ")||(b.length>2&&(" "+a+" ").includes(" "+b+" ")))?"Close, your call":"Doesn't match"}
 
 /* ---------- Host: game rules ---------- */
 function freshLobby(){
@@ -2483,7 +2753,7 @@ function freshLobby(){
 function start(){
   const cats=clone(D.cats);P={cats,final:clone(D.final),f:{}};
   P.wild=[Math.floor(Math.random()*cats.length),2+Math.floor(Math.random()*3)];
-  hist=[];S.phase="board";S.cats=cats.map(c=>({name:c.name,used:[0,0,0,0,0]}));
+  hist=[];S.t={...D.t};S.phase="board";S.cats=cats.map(c=>({name:c.name,used:[0,0,0,0,0]}));
   const l=list();S.ctrl=l.length?l[Math.floor(Math.random()*l.length)].id:null;tick();msg="";commit();
 }
 function pick(c,r){
@@ -2548,7 +2818,7 @@ async function write(topic,replace){
   topic=cut(topic,80);if(!topic||busy)return;busy=topic;msg="";draw();
   const avoid=replace!=null?D.cats[replace].clues.map(c=>c.a).join("; "):"";
   try{const r=await sample.json(`Write one trivia category for a party quiz. Topic: ${JSON.stringify(topic)}.
-Give exactly 5 clues, from easy (first) to hard (last). Each clue is a direct question under 25 words with one short, unambiguous answer that you are certain is correct and that won't change over time. Don't put the answer in the question.${avoid?" Don't reuse these answers: "+avoid+".":""}
+Give exactly 5 clues, from easy (first) to hard (last). Write each clue as a statement under 25 words that describes the answer with words like \"this city\" or \"he\", never as a question. Each has one short, unambiguous answer that you are certain is correct and that won't change over time. Give the answer as a question, such as \"What is Paris?\" or \"Who is Marie Curie?\". Don't put the answer in the clue.${avoid?" Don't reuse these answers: "+avoid+".":""}
 Reply with only JSON: {"name":"category name, 24 characters at most","clues":[{"q":"...","a":"..."}]}`,{cache:false});
     const clues=(r?.clues||[]).filter(c=>c?.q&&c?.a).slice(0,5).map(c=>({q:cut(c.q,240),a:cut(c.a,100)}));
     if(clues.length<5)throw{code:"invalid_json"};
@@ -2568,14 +2838,15 @@ const scoreRow=(tap)=>`<ul class="ps">${list().map(p=>{const on=S.who===p.id||(!
 const board=(can)=>`<div class="board">${S.cats.map((c,ci)=>`<div class="cat"><b>${E(c.name)}</b>${c.used.map((u,r)=>u?`<div class="tile used">–</div>`:`<button class="tile" ${can?"":"disabled"} data-do="pick" data-x="${ci},${r}" aria-label="${E(c.name)} for ${val(r)}">${val(r)}</button>`).join("")}</div>`).join("")}</div>`;
 const nm=id=>E(S.players[id]?.name||"Someone");
 const ranking=()=>`<div class="rank">${[...list()].sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="p ${i?"":"on"}"><div class="row" style="flex-wrap:nowrap">${face(p.i)}<span>${E(p.name)}</span></div><div class="num">${money(p.score)}</div></div>`).join("")}</div>`;
+const clock=()=>S.up?`<p class="a">Time's up!</p>`:S.dl?`<div class="clock" role="timer" aria-label="Seconds left"><b></b><span><i></i></span></div>`:"";
 function stage(extra=""){ // the shared "big card" for every phase except the board
   const c=S.cur,f=S.fin;let h="";
   if(S.phase==="wager")h=`<p class="k">${E(c.cat)}</p><h1>Wildcard!</h1><p class="q">${nm(S.who)} decides how much to bet.</p>`;
   else if(S.phase==="fbet")h=`<p class="k">Final round</p><h1>${E(f.cat)}</h1><p>Place your bets. ${Object.keys(f.bet).length} of ${f.ids.length} in.</p>`;
-  else if(S.phase==="fclue")h=`<p class="k">Final round: ${E(f.cat)}</p><p class="q">${E(f.q)}</p><p>${Object.keys(f.ans).length} of ${f.ids.length} answered</p>`;
+  else if(S.phase==="fclue")h=`<p class="k">Final round: ${E(f.cat)}</p><p class="q">${E(f.q)}</p><p>${Object.keys(f.ans).length} of ${f.ids.length} answered</p>${clock()}`;
   else if(S.phase==="fjudge")h=`<p class="k">Final round: ${E(f.cat)}</p><p class="q">${E(f.q)}</p>${f.ids.filter(i=>f.res[i]).map(i=>`<p>${nm(i)} bet ${money(f.res[i].w)} and got it ${f.res[i].ok?"right":"wrong"}</p>`).join("")}`;
   else if(S.phase==="over"){const top=[...list()].sort((a,b)=>b.score-a.score),w=top.filter(p=>p.score===top[0].score);h=`<h1>${!w.length?"Game over":w.length>1?"It's a tie!":E(w[0].name)+" wins!"}</h1>${f?.a?`<p>Final answer: <b>${E(f.a)}</b></p>`:""}${ranking()}`}
-  else if(c)h=`<p class="k">${E(c.cat)} for ${money(c.val)}</p>${flag(c.f)}<p class="q">${E(c.q)}</p>${S.phase==="open"?`<p class="a">Buzzers open!</p>`:S.phase==="answer"?`<p class="a">${nm(S.who)}, go!</p>`:S.phase==="reveal"?`<p class="a">${E(c.a)}</p>${S.last?.ok?`<p>${nm(S.last.id)} got it</p>`:""}`:""}`;
+  else if(c)h=`<p class="k">${E(c.cat)} for ${money(c.val)}</p>${flag(c.f)}<p class="q">${E(c.q)}</p>${S.phase==="open"?`<p class="a">Buzzers open!</p>${clock()}`:S.phase==="answer"?`<p class="a">${nm(S.who)}, go!</p>${clock()}`:S.phase==="reveal"?`<p class="a">${E(c.a)}</p>${S.last?.ok?`<p>${nm(S.last.id)} got it</p>`:c.late?`<p>Time ran out</p>`:""}`:""}`;
   return `<section class="stage" aria-live="polite">${h}${extra}</section>`;
 }
 const connMsg=()=>net.err?`<p class="note warn">${E(net.err)}</p>`:net.up?"":`<p class="note">Opening the game to players…</p>`;
@@ -2603,9 +2874,10 @@ function setup(){
   </div><div class="col gapless">
    <div class="row sp"><h2>Your board (${n} of 6)</h2><div class="row">${unshuf?`<button class="soft" data-do="unshuffle">Undo shuffle</button>`:""}<button class="go" data-do="shuffle" ${busy?"disabled":""}>Shuffle</button></div></div>${n?"":`<p>Nothing picked yet.</p>`}
    ${D.cats.map((c,i)=>`<details data-i="${i}" ${openCat===i?"open":""}><summary>${E(c.name)}</summary><div class="col"><label>Name<input id="cn${i}" data-ed="${i},name" maxlength="30" value="${E(c.name)}"></label>
-     ${c.clues.map((q,r)=>`<div class="qa"><b>${val(r)}</b>${flag(q.f)}<textarea rows="2" id="q${i}-${r}" data-ed="${i},${r},q" maxlength="240" aria-label="Question for ${val(r)}" placeholder="Question">${E(q.q)}</textarea><input id="a${i}-${r}" data-ed="${i},${r},a" maxlength="100" aria-label="Answer for ${val(r)}" placeholder="Answer" value="${E(q.a)}"></div>`).join("")}
+     ${c.clues.map((q,r)=>`<div class="qa"><b>${val(r)}</b>${flag(q.f)}<textarea rows="2" id="q${i}-${r}" data-ed="${i},${r},q" maxlength="240" aria-label="Question for ${val(r)}" placeholder="Clue, as a statement">${E(q.q)}</textarea><input id="a${i}-${r}" data-ed="${i},${r},a" maxlength="100" aria-label="Answer for ${val(r)}" placeholder="What is…?" value="${E(q.a)}"></div>`).join("")}
      <div class="row">${sample?`<button data-do="fresh" data-x="${i}" ${busy?"disabled":""}>${busy?"Writing…":"New clues from Claude"}</button>`:""}<button class="soft" data-do="drop" data-x="${i}">Remove</button></div></div></details>`).join("")}
-   <details data-i="99" ${openCat===99?"open":""}><summary>Final round: ${E(D.final.cat)}</summary><div class="col"><label>Category<input id="fc" data-ed="f,cat" maxlength="30" value="${E(D.final.cat)}"></label><label>Question<textarea id="fq" rows="2" data-ed="f,q" maxlength="240">${E(D.final.q)}</textarea></label><label>Answer<input id="fa" data-ed="f,a" maxlength="100" value="${E(D.final.a)}"></label><button class="soft" data-do="swapf">Swap for another</button></div></details>
+   <details data-i="99" ${openCat===99?"open":""}><summary>Final round: ${E(D.final.cat)}</summary><div class="col"><label>Category<input id="fc" data-ed="f,cat" maxlength="30" value="${E(D.final.cat)}"></label><label>Clue<textarea id="fq" rows="2" data-ed="f,q" maxlength="240">${E(D.final.q)}</textarea></label><label>Answer<input id="fa" data-ed="f,a" maxlength="100" value="${E(D.final.a)}"></label><button class="soft" data-do="swapf">Swap for another</button></div></details>
+   <h2 class="gap">Timers</h2><div class="timers">${[["auto","Buzzers open",[[0,"When I tap"],[1,"By themselves"]]],["buzz","Time to buzz",[5,10,15,20,0]],["ans","Time to answer",[5,10,15,20,30,0]],["fin","Final round",[30,45,60,90,0]]].map(([k,l,o])=>`<label>${l}<select id="t-${k}" data-t="${k}">${o.map(v=>{const[x,y]=Array.isArray(v)?v:[v,v?v+" seconds":"No limit"];return `<option value="${x}" ${+D.t[k]===x?"selected":""}>${y}</option>`}).join("")}</select></label>`).join("")}</div>
    <h2 class="gap">Players</h2>${invite()}${connMsg()}${scoreRow(true)}${tapPanel()}
    <form class="row" data-form="add"><input id="addp" maxlength="18" aria-label="Player name" placeholder="No phone? Add them by name"><button class="soft">Add</button></form>
    <button class="go" data-do="start" ${n<3||!list().length||busy?"disabled":""}>${n<3?"Pick "+(3-n)+" more to start":!list().length?"Waiting for a player":"Start the game"}</button>
@@ -2623,12 +2895,13 @@ function hostView(){
   const choose=`<div class="row">${list().filter(p=>!(S.out||[]).includes(p.id)).map(p=>`<button class="soft" data-do="give" data-x="${p.id}">${E(p.name)} answers</button>`).join("")}</div>`;
   if(S.phase==="clue")ctl=`<button class="go" data-do="open">Open the buzzers</button><p class="note">Read the clue out loud first.</p>`;
   if(S.phase==="open")ctl=`${choose}<button data-do="reveal">Nobody knows it</button>`;
-  if(S.phase==="answer")ctl=`${typed?`<p><b>${nm(S.who)} typed: ${E(cut(typed,120))}</b></p>`:""}<button class="go" data-do="right">Right, + ${c.val}</button><button data-do="wrong">Wrong, − ${c.val}</button>`;
+  if(S.phase==="answer")ctl=`${typed?`<p><b>${nm(S.who)} typed: ${E(cut(typed,120))}</b> <span class="hint">${hint(typed,P.cats[c.c].clues[c.r].a)}</span></p>`:""}<button class="go" data-do="right">Right, + ${c.val}</button><button data-do="wrong">Wrong, − ${c.val}</button>`;
   if(S.phase==="reveal")ctl=left?`<button class="go" data-do="board">Back to the board</button>`:`<button class="go" data-do="final">Go to the final round</button>`;
   if(S.phase==="wager")ctl=`<form class="row" data-form="bet"><input id="hb${S.n}" type="number" inputmode="numeric" min="0" max="${maxBet(S.who)}" aria-label="Bet" placeholder="Or enter their bet, up to ${maxBet(S.who)}"><button>Set bet</button></form>`;
   if(S.phase==="fbet")ctl=`${S.fin.ids.filter(i=>!S.fin.bet[i]&&S.players[i]).map(i=>`<form class="row" data-form="fb" data-x="${i}"><b>${nm(i)}</b><input id="fb${i}" type="number" inputmode="numeric" min="0" max="${S.players[i].score}" aria-label="Bet for ${nm(i)}" placeholder="Bet up to ${S.players[i].score}"><button class="soft">Set</button></form>`).join("")}<button class="go" data-do="fclue">Show the final clue</button>`;
   if(S.phase==="fclue")ctl=`<button class="go" data-do="fjudge">Time's up, judge answers</button>`;
-  if(S.phase==="fjudge")ctl=S.fin.ids.filter(i=>!S.fin.res[i]&&S.players[i]).map(i=>`<div class="row"><b>${nm(i)}: ${P.f[i]?.a?E(P.f[i].a):"no typed answer"}</b><button class="go" data-do="fok" data-x="${i}">Right</button><button data-do="fno" data-x="${i}">Wrong</button></div>`).join("");
+  if(S.phase==="fjudge")ctl=S.fin.ids.filter(i=>!S.fin.res[i]&&S.players[i]).map(i=>`<div class="row"><b>${nm(i)}: ${P.f[i]?.a?E(P.f[i].a):"no typed answer"}</b> ${P.f[i]?.a?`<span class="hint">${hint(P.f[i].a,P.final.a)}</span>`:""}<button class="go" data-do="fok" data-x="${i}">Right</button><button data-do="fno" data-x="${i}">Wrong</button></div>`).join("");
+  if(S.dl&&["open","answer","fclue"].includes(S.phase))ctl+=`<button class="soft" data-do="stop">Stop the clock</button>`;
   if(S.phase==="over")ctl=`<button class="go" data-do="new">Play again</button>`;
   return `<div class="col">${scoreRow(true)}${tapPanel()}${msg?`<p class="warn">${E(msg)}</p>`:""}${S.phase==="board"?(S.players[S.ctrl]?`<p><b>${nm(S.ctrl)}</b> picks next. Tap a tile, or let them tap it on their phone.</p>`:"")+board(true):stage()}
   ${an}<div class="row">${ctl}</div>
@@ -2643,9 +2916,9 @@ function playView(){
   else if(ph==="board")h=`<p><b>${S.ctrl===ME?"Your pick! Tap a tile.":nm(S.ctrl)+" is picking."}</b></p>${board(S.ctrl===ME&&mine.pick!==S.n)}`;
   else if(ph==="wager"&&S.who===ME)h=stage(mine.bet===S.n?"<p>Bet sent.</p>":`<form class="col" data-form="mybet"><input id="mb${S.n}" type="number" inputmode="numeric" min="0" max="${maxBet(ME)}" aria-label="Your bet" placeholder="Up to ${maxBet(ME)}"><button class="go">Bet it</button></form>`);
   else if(ph==="clue"||ph==="open"){const out=S.out.includes(ME),sent=mine.buzz===S.n;h=`${stage()}<button class="buzz" data-buzz ${ph==="open"&&!out&&!sent?"":"disabled"}>${out?"Locked out":ph==="clue"?"Get ready":sent?"Buzzed!":"BUZZ"}</button>`}
-  else if(ph==="answer"&&S.who===ME)h=stage(mine.ans===S.n?"<p>Sent to the host.</p>":`<form class="col" data-form="ans"><input id="an${S.n}" maxlength="120" autocomplete="off" aria-label="Your answer" placeholder="Say it, or type it here"><button class="go">Send answer</button></form>`);
+  else if(ph==="answer"&&S.who===ME)h=stage(mine.ans===S.n?"<p>Sent to the host.</p>":`<form class="col" data-form="ans"><input id="an${S.n}" maxlength="120" autocomplete="off" aria-label="Your answer" placeholder="What is…?"><button class="go">Send answer</button><p class="note">Say it out loud, or type it and send.</p></form>`);
   else if(ph==="fbet"&&inF)h=stage(f.bet[ME]||mine.fbet===f.k?"<p>Your bet is in.</p>":`<form class="col" data-form="myfb"><input id="mfb" type="number" inputmode="numeric" min="0" max="${me.score}" aria-label="Your bet" placeholder="Up to ${me.score}"><button class="go">Bet it</button></form>`);
-  else if(ph==="fclue"&&inF)h=stage(`${mine.fans?`<p>You said: ${E(mine.fans)}</p>`:""}<form class="col" data-form="myfa"><input id="mfa" maxlength="120" autocomplete="off" aria-label="Your final answer" placeholder="Your answer"><button class="go">${mine.fans?"Change it":"Lock it in"}</button></form>`);
+  else if(ph==="fclue"&&inF)h=stage(`${mine.fans?`<p>You said: ${E(mine.fans)}</p>`:""}<form class="col" data-form="myfa"><input id="mfa" maxlength="120" autocomplete="off" aria-label="Your final answer" placeholder="What is…?"><button class="go">${mine.fans?"Change it":"Lock it in"}</button></form>`);
   else h=stage();
   return `<div class="col">${net.up?"":`<p class="warn">Lost the connection. Reconnecting…</p>`}${msg?`<p class="warn">${E(msg)}</p>`:""}${ph==="over"?"":`<div class="row sp"><div class="p">${face(me.i)}<div><span>${E(me.name)}</span><div class="num">${money(me.score)}</div></div></div><button class="soft" data-do="leave">Leave</button></div>`}${h}${ph==="over"?`<div><button class="soft" data-do="leave">Leave</button></div>`:scoreRow()}</div>`;
 }
@@ -2663,7 +2936,7 @@ function draw(){
   const h=role==="host"&&S?hostView():role==="play"?playView():role==="watch"?watchView():home();if(h===last)return;
   const keep={},a=document.activeElement,id=a?.id,s=a?.selectionStart,e=a?.selectionEnd,y=scrollY;
   app.querySelectorAll("input,textarea").forEach(x=>{if(x.value!==x.defaultValue||x===a)keep[x.id]=x.value});
-  app.innerHTML=last=h;
+  app.innerHTML=last=h;clearTimeout(draw.t);draw.t=setTimeout(ticker);
   for(const k in keep){const x=document.getElementById(k);if(x)x.value=keep[k]}
   if(id){const x=document.getElementById(id);if(x){x.focus({preventScroll:true});try{x.setSelectionRange(s,e)}catch{}}}
   scrollTo(0,y);
@@ -2700,10 +2973,10 @@ const DO={host,own:()=>{mem(ses,"bb-role",null);location.href=location.pathname}
  blank:()=>{unshuf=null;let k=1;while(D.cats.some(c=>c.name==="My category "+k))k++;D.cats.push({name:"My category "+k,clues:[0,1,2,3,4].map(()=>({q:"",a:""}))});openCat=D.cats.length-1;saveDraft();draw()},
  drop:x=>{unshuf=null;D.cats.splice(x,1);openCat=-1;saveDraft();draw()},fresh:x=>write(D.cats[x].name,+x),
  swapf:()=>{D.final=FINALS[(FINALS.findIndex(f=>f.q===D.final.q)+1)%FINALS.length];saveDraft();["fc","fq","fa"].forEach(i=>document.getElementById(i)?.removeAttribute("id"));draw()},
- start:()=>{const bad=D.cats.find(c=>c.clues.some(q=>!q.q.trim()||!q.a.trim()));if(bad)return note(`“${bad.name}” still has empty questions or answers.`);start()},
+ start:()=>{const bad=D.cats.find(c=>c.clues.some(q=>!q.q.trim()||!q.a.trim()));if(bad)return note(`“${bad.name}” still has empty clues or answers.`);start()},
  pick:x=>{const[c,r]=x.split(",").map(Number);if(role==="host")pick(c,r);else{mine.pick=S.n;tell({pick:{n:S.n,c,r}});draw()}},
  open:openBuzz,give,reveal:()=>act(reveal),right:()=>judge(true),wrong:()=>judge(false),board:toBoard,final:toFinal,fclue:finClue,fjudge:finJudge,fok:x=>finMark(x,true),fno:x=>finMark(x,false),
- undo,asknew:()=>{ask="new";draw()},cancel:()=>{ask="";draw()},new:()=>{ask="";msg="";freshLobby()},again:()=>{const c=P.cats,f=P.final;ask="";freshLobby();D={cats:clone(c),final:clone(f)};saveDraft();start()},peek:()=>{hide=!hide;mem(loc,"bb-hide",hide);draw()},
+ undo,asknew:()=>{ask="new";draw()},cancel:()=>{ask="";draw()},new:()=>{ask="";msg="";freshLobby()},again:()=>{const c=P.cats,f=P.final;ask="";freshLobby();D={...D,cats:clone(c),final:clone(f)};saveDraft();start()},stop:()=>{S.dl=S.len=0;commit()},peek:()=>{hide=!hide;mem(loc,"bb-hide",hide);draw()},
  tap:x=>{sel=sel===x?null:x;draw()},adj:x=>{const id=sel;act(()=>{S.players[id].score+=+x})},ctrl:()=>act(()=>{S.ctrl=sel;tick()}),
  kick:()=>{const id=sel;sel=null;act(()=>{if(!S.players[id].manual)(S.kicked??=[]).push(id);delete S.players[id];if(S.fin){S.fin.ids=S.fin.ids.filter(i=>i!==id);if(S.phase==="fjudge"&&S.fin.ids.every(i=>S.fin.res[i])){S.fin.a=P.final.a;S.phase="over"}}if(S.ctrl===id)S.ctrl=list()[0]?.id||null;if(S.who===id){S.who=null;if(S.phase==="wager"){S.phase="clue";S.cur.wild=false;const k=P.cats[S.cur.c].clues[S.cur.r];S.cur.q=k.q;if(k.f)S.cur.f=k.f}else if(S.phase==="answer")S.phase="open";tick()}},false);hist=[];draw()}};
 const FORM={join:()=>{
@@ -2722,6 +2995,7 @@ app.addEventListener("click",e=>{const b=e.target.closest("[data-do]");if(b&&!b.
 app.addEventListener("submit",e=>{e.preventDefault();FORM[e.target.dataset.form]?.(e.target)});
 app.addEventListener("input",e=>{const k=e.target.dataset.ed?.split(",");if(!k)return;const v=e.target.value;unshuf=null;
   if(k[0]==="f")D.final={...D.final,[k[1]]:v};else if(k[1]==="name")D.cats[k[0]].name=v;else D.cats[k[0]].clues[k[1]][k[2]]=v;saveDraft()});
+app.addEventListener("change",e=>{const k=e.target.dataset.t;if(k){D.t[k]=+e.target.value;saveDraft();draw()}});
 app.addEventListener("toggle",e=>{const d=e.target;if(!d.isConnected||!d.dataset.i)return;if(d.open)openCat=+d.dataset.i;else if(openCat===+d.dataset.i)openCat=-1},true);
 function buzz(){if(role!=="play"||S?.phase!=="open"||!S.players[ME]||S.out.includes(ME)||mine.buzz===S.n)return;mine.buzz=S.n;tell({buzz:{n:S.n,ms:Math.round(performance.now()-openedAt)}});navigator.vibrate?.(40);draw()}
 app.addEventListener("pointerdown",e=>{if(e.target.closest("[data-buzz]"))buzz()});
@@ -2731,7 +3005,7 @@ addEventListener("keydown",e=>{if(e.repeat||/INPUT|TEXTAREA/.test(e.target.tagNa
 function take(x){ // a newer public state arrived
   if(!x||typeof x!=="object"||!x.players||!(x.rev>(S?.rev||0)))return;
     if(S?.fin&&!x.fin)mine={};
-  S=clone(x);draw();
+  S=clone(x);setDue(S.left);draw();
 }
 function isReady(){if(ready)return;ready=true;const r=mem(ses,"bb-role");
   if(role===null){if(r==="host"&&canHost)host();else if(r==="watch")setRole("watch");else if(r==="play"&&myName)setRole("play")}draw()}
@@ -2754,7 +3028,7 @@ function openRoom(){
   p.on("open",()=>{net.up=true;net.err="";peerTries=0;draw()});
   p.on("connection",c=>{
     if(conns.size>=40)return c.close();
-    c.on("open",()=>{conns.set(c,{p:{},at:Date.now()});if(S)c.send({t:"s",s:S})});
+    c.on("open",()=>{conns.set(c,{p:{},at:Date.now()});if(S)c.send({t:"s",s:{...S,left:S.dl?Math.max(1,S.dl-Date.now()):0}})});
     c.on("data",m=>{const v=conns.get(c);if(!v||!m||typeof m!=="object")return;v.at=Date.now();
       if(m.t==="h")return c.send({t:"h"});
       if(m.t==="p"&&m.p&&typeof m.p==="object"&&JSON.stringify(m.p).length<4000){v.p=m.p;refresh()}});
