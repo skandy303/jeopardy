@@ -1,8 +1,9 @@
-# Publishes index.html to GitHub Pages on every push to main.
+# Publishes index.html to GitHub Pages whenever the game changes on main.
 name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    paths: [index.html, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read

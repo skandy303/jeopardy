@@ -1,0 +1,29 @@
+# Plays a full 7-player game on the live site from three separate machines.
+# Runs when the test changes, or by hand from the Actions tab.
+name: Live game test
+on:
+  push:
+    branches: [main]
+    paths: [tests/**, .github/workflows/live-test.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["host", "players Ana,Bo,Cy,Dee", "players Eve,Flo,Gus"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd tests && npm init -y >/dev/null && npm i playwright && npx playwright install --with-deps chromium
+      - name: Play
+        env:
+          PART: ${{ matrix.part }}
+          RUN: ${{ github.run_id }}${{ github.run_attempt }}
+        run: |
+          CODE=$(node -e 'let n=BigInt(process.env.RUN),s="";const L="ABCDEFGHJKMNPQRSTUVWXYZ";for(let i=0;i<5;i++){s+=L[Number(n%23n)];n/=23n}console.log(s)')
+          set -- $PART
+          node tests/live.js "$1" "$CODE" "$2"
