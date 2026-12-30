@@ -1,17 +1,22 @@
 // Plays a whole game on the live site: `node live.js host CODE` on one machine,
 // `node live.js players CODE Ana,Bo` on others. Everything goes over the real internet.
 const { chromium } = require("playwright");
-const [, , role, code, who = ""] = process.argv, SITE = "https://skandy303.github.io/jeopardy/", TOTAL = 7;
+const [, , role, code, who = ""] = process.argv, SITE = "https://skandy303.github.io/jeopardy/", TOTAL = 7, WAIT = 150000;
 const wait = ms => new Promise(r => setTimeout(r, ms)), start = Date.now(), log = (...a) => console.log("LIVE", ((Date.now() - start) / 1000).toFixed(1) + "s", ...a);
 (async () => {
   const b = await chromium.launch(), errs = [];
-  const open = async (u, w, h) => { const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(u); return p; };
+  const open = async (u, w, h) => { const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.on("pageerror", e => errs.push(e.message)); p.on("console", m => /error|fail/i.test(m.text()) && log("console:", m.text().slice(0, 200)));
+    p.on("websocket", w => { log("matchmaking socket", w.url().split("?")[0]); w.on("close", () => log("matchmaking socket closed")); });
+    await p.addInitScript(() => { const R = window.RTCPeerConnection; window.__pcs = []; window.RTCPeerConnection = class extends R { constructor(...a) { super(...a); const x = { pc: this, errs: [] }; window.__pcs.push(x); this.addEventListener("icecandidateerror", e => x.errs.push(e.url + " " + e.errorCode + " " + e.errorText)); } }; });
+    await p.goto(u); return p; };
+  // How each connection went: its state, which kinds of address each side offered, and the route that won
+  const report = p => p.evaluate(async () => { const out = []; for (const { pc, errs } of window.__pcs.slice(-3)) { const s = [...(await pc.getStats()).values()], kinds = t => [...new Set(s.filter(x => x.type === t).map(x => x.candidateType + "/" + x.protocol))].join(" "), w = s.find(x => x.type === "candidate-pair" && x.nominated && x.state === "succeeded"), f = i => s.find(x => x.id === i)?.candidateType; out.push(pc.connectionState + " | mine: " + kinds("local-candidate") + " | theirs: " + kinds("remote-candidate") + (w ? " | route: " + f(w.localCandidateId) + " to " + f(w.remoteCandidateId) : "") + (errs.length ? " | " + [...new Set(errs)].slice(0, 4).join("; ") : "")); } return out.join("\n   ") || "no connection attempted"; });
   if (role === "host") {
     const p = await open(SITE, 1200, 850); await p.evaluate(c => localStorage.setItem("bb-code", JSON.stringify(c)), code); await p.reload();
     await p.click("text=Host a game"); log("site loaded, hosting", await p.innerText(".code"));
     const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("bb-db-live/state")));
     const until = async (f, m, t = 60000) => { const e = Date.now() + t; for (;;) { const s = await st(); if (s && f(s)) return s; if (Date.now() > e) throw Error("timed out: " + m + ", phase " + s?.phase); await wait(60); } };
-    let s = await until(s => Object.keys(s.players).length === TOTAL, "7 players joining", 240000); log("all joined:", Object.values(s.players).map(x => x.name).join(", "));
+    let s = await until(s => Object.keys(s.players).length === TOTAL, "7 players joining", WAIT + 60000).catch(async e => { log("host page says:", (await p.innerText("main")).replace(/\n+/g, " / ").slice(-400), "\n  ", await report(p)); throw e; }); log("all joined:", Object.values(s.players).map(x => x.name).join(", "));
     await p.click('button:text-is("Shuffle")'); await p.click("text=Start the game");
     const led = {}, wins = {}; Object.keys(s.players).forEach(i => (led[i] = 0));
     for (let k = 0; k < 30; k++) {
@@ -32,7 +37,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), start = Date.now(), log 
     const names = who.split(","), done = [];
     await Promise.all(names.map(async name => {
       const p = await open(SITE + "?game=" + code, 390, 780); await p.fill("#nick", name); await p.click('button:text-is("Join")');
-      await p.waitForSelector("text=You're in!", { timeout: 240000 }); log(name, "joined");
+      for (const end = Date.now() + WAIT; ; ) { if (await p.locator("text=You're in!").count()) break; if (Date.now() > end) { log(name, "never got in. Page says:", (await p.innerText("main")).replace(/\n+/g, " / ").slice(0, 250), "\n  ", await report(p)); throw Error(name + " could not join"); } await wait(500); }
+      log(name, "joined.", await report(p));
       for (const end = Date.now() + 480000; Date.now() < end; await wait(120)) {
         const act = await p.evaluate(() => {
           const q = s => document.querySelector(s), send = (f, v) => { f.querySelector("input").value = v; f.requestSubmit(); };
