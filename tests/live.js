@@ -15,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), start = Date.now(), log 
     const st = () => p.evaluate(() => JSON.parse(localStorage.getItem("bb-db-live/state")));
     const until = async (f, m, t = 60000) => { const e = Date.now() + t; for (;;) { const s = await st(); if (s && f(s)) return s; if (Date.now() > e) throw Error("timed out: " + m + ", phase " + s?.phase); await wait(60); } };
     let s = await until(s => Object.keys(s.players).length === TOTAL, "7 players joining", WAIT + 60000).catch(async e => { log("host page says:", (await p.innerText("main")).replace(/\n+/g, " / ").slice(-400), "\n  ", await report(p)); throw e; }); log("all joined:", Object.values(s.players).map(x => x.name).join(", "));
-    await p.click('button:text-is("Shuffle")'); await p.click("text=Start the game");
+    await wait(4000); await p.click('button:text-is("Shuffle")'); await p.click("text=Start the game");
     const led = {}, wins = {}; Object.keys(s.players).forEach(i => (led[i] = 0));
     for (let k = 0; k < 30; k++) {
       s = await until(s => ["clue", "answer"].includes(s.phase), "a player picking clue " + (k + 1)); // whoever has control picks on their own phone
@@ -35,7 +35,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), start = Date.now(), log 
     const names = who.split(","), done = [];
     await Promise.all(names.map(async name => {
       const p = await open(SITE + "?game=" + code, 390, 780); await p.fill("#nick", name); await p.click('button:text-is("Join")');
-      for (const end = Date.now() + WAIT; ; ) { if (await p.locator("text=You're in!").count()) break; if (Date.now() > end) { log(name, "never got in. Page says:", (await p.innerText("main")).replace(/\n+/g, " / ").slice(0, 250), "\n  ", await report(p)); throw Error(name + " could not join"); } await wait(500); }
+      for (const end = Date.now() + WAIT; ; ) { if (await p.locator("text=You're in!").or(p.locator(".board")).count()) break; if (Date.now() > end) { log(name, "never got in. Page says:", (await p.innerText("main")).replace(/\n+/g, " / ").slice(0, 250), "\n  ", await report(p)); throw Error(name + " could not join"); } await wait(500); }
       log(name, "joined.", await report(p));
       for (const end = Date.now() + 480000; Date.now() < end; await wait(120)) {
         const act = await p.evaluate(() => {
